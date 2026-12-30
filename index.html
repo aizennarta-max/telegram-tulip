@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090713">
+<title>UZUMAKI KOMBAT</title>
+<style>
+:root{--bg:#090713;--panel:#171126;--pink:#ff3d9a;--cyan:#35e7ff;--gold:#ffd35a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none}
+body{display:grid;place-items:center}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;background:#090713}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;padding:clamp(10px,2vw,26px);background:radial-gradient(ellipse at 50% 40%,#34204e 0%,#130d24 48%,#080610 100%)}
+.screen.active{display:flex}
+.logo{font-weight:1000;letter-spacing:.06em;text-align:center;font-size:clamp(28px,6vw,76px);line-height:1;text-shadow:4px 4px 0 #7a165e,0 0 24px #fa3d9a;direction:ltr}
+.subtitle{font-size:clamp(9px,1.4vw,15px);letter-spacing:.35em;color:#8defff;margin:10px 0 22px;direction:ltr}
+.menu-buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:white;border:1px solid #a84d9c;background:linear-gradient(180deg,#42204f,#1c1530);padding:12px 24px;min-width:145px;border-radius:5px;font-weight:900;letter-spacing:.04em;box-shadow:0 4px 0 #090610,0 0 18px #a52c8a55}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #090610}
+.small{font-size:clamp(10px,1.4vw,14px);color:#c9bfd8;text-align:center;margin-top:18px}
+.topline{width:min(1100px,96%);display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+h2{margin:0;font-size:clamp(18px,3vw,32px);text-shadow:2px 2px #8a1b66}
+.roster{width:min(1100px,96%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1vw,12px);overflow:auto;max-height:72%;padding:4px}
+.fighter{min-width:0;border:1px solid #59406e;background:linear-gradient(145deg,#261b39,#100d1d);padding:6px;border-radius:5px;text-align:center;cursor:pointer;position:relative}
+.fighter.selected{outline:3px solid var(--gold);background:linear-gradient(145deg,#55314c,#21142e)}
+.portrait{height:clamp(48px,10vh,100px);display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle,#47305e,#171123 70%)}
+.portrait canvas{width:100%;height:100%}
+.fighter b{display:block;font-size:clamp(9px,1.4vw,15px);direction:ltr}
+.fighter small{display:block;color:#c7b8d8;font-size:clamp(7px,1vw,11px)}
+#battle{position:absolute;inset:0;display:none;background:#070610}
+#battle.active{display:block}
+.hud{position:absolute;top:3%;left:3%;right:3%;display:flex;align-items:center;gap:10px;direction:ltr;z-index:3}
+.healthbox{flex:1;min-width:0}
+.name{font-size:clamp(10px,1.8vw,17px);font-weight:1000;text-shadow:2px 2px #000}
+.bar{height:clamp(10px,2vh,18px);border:2px solid #eee;background:#291a2b;box-shadow:0 2px #000}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#6eff8d,#f3e45a,#ff4949);transition:width .15s}
+#enemyFill{margin-left:auto}
+.timer{font-size:clamp(18px,3vw,32px);font-weight:1000;background:#150e22;border:2px solid #b45c9c;padding:2px 12px}
+.controls{position:absolute;bottom:3%;left:3%;right:3%;display:flex;justify-content:space-between;align-items:end;z-index:4;pointer-events:none}
+.pad,.actions{display:flex;gap:clamp(5px,1vw,12px);pointer-events:auto;align-items:end}
+.ctrl{min-width:clamp(42px,7vw,72px);width:clamp(42px,7vw,72px);height:clamp(42px,7vw,72px);padding:0;border-radius:50%;font-size:clamp(12px,2vw,19px);background:linear-gradient(#302746,#130f20);border:2px solid #9270a9;touch-action:none;user-select:none}
+.ctrl.attack{border-color:#ff9bce;background:linear-gradient(#7a235d,#2b1235)}
+.ctrl.power{border-color:#ffe17d;background:linear-gradient(#927026,#39200e);font-size:clamp(9px,1.3vw,13px)}
+#hint{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);font-size:clamp(8px,1vw,11px);color:#d8cde2;white-space:nowrap;z-index:3}
+#result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#090713dd;z-index:8}
+#result.active{display:flex}
+#rotate{position:absolute;inset:0;display:none;z-index:20;background:#090713;color:white;align-items:center;justify-content:center;text-align:center;padding:25px;font-weight:900}
+@media(orientation:portrait){#rotate{display:flex}}
+@media(max-height:420px){.screen{padding:5px}.topline{margin-bottom:4px}.roster{max-height:68%}.fighter{padding:3px}.small{margin-top:8px}.controls{bottom:2%}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="scene"></canvas>
+<section id="home" class="screen active">
+  <div class="logo">UZUMAKI KOMBAT</div>
+  <div class="subtitle">15 FIGHTERS · ONE CHAMPION</div>
+  <div class="menu-buttons"><button id="start">START FIGHT</button><button id="how">HOW TO PLAY</button></div>
+  <div class="small">ARCADE BATTLE • MOBILE EDITION</div>
+</section>
+<section id="select" class="screen">
+  <div class="topline"><button id="back">BACK</button><h2>CHOOSE YOUR FIGHTER</h2><span id="chosenLabel">ARTA</span></div>
+  <div class="roster" id="roster"></div>
+  <div class="small">یک مبارز انتخاب کن و وارد مبارزه شو</div>
+  <button id="fight" style="margin-top:10px">FIGHT!</button>
+</section>
+<div id="battle">
+  <canvas id="arena"></canvas>
+  <div class="hud">
+    <div class="healthbox"><div class="name" id="pname">ARTA</div><div class="bar"><div class="fill" id="playerFill"></div></div></div>
+    <div class="timer" id="timer">99</div>
+    <div class="healthbox" style="text-align:right"><div class="name" id="ename">CPU</div><div class="bar"><div class="fill" id="enemyFill"></div></div></div>
+  </div>
+  <div id="hint">MOVE ◀ ▶ &nbsp; JUMP ▲ &nbsp; PUNCH / KICK &nbsp; POWER = 5 SEC</div>
+  <div class="controls">
+    <div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button><button class="ctrl" data-key="jump">▲</button></div>
+    <div class="actions"><button class="ctrl attack" data-key="kick">KICK</button><button class="ctrl attack" data-key="punch">PUNCH</button><button class="ctrl power" data-key="power">POWER</button></div>
+  </div>
+</div>
+<div id="result"><div class="logo" id="resultTitle">YOU WIN</div><p id="resultText">CHAMPION!</p><button id="again">REMATCH</button><button id="menu" style="margin-top:10px">MAIN MENU</button></div>
+<div id="rotate">📱<br><br>برای تجربه بهتر، گوشی را افقی بچرخانید<br><small>UZUMAKI KOMBAT</small></div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const fighters=[
+['ARTA','#a855f7','FLASH FIST','Aizen'],['EBI','#17131e','DEVIL KICK','Sanji'],['BEHDAD','#45e36b','TITAN RUSH','Eren'],
+['MEHDI','#f04444','EARTHQUAKE SLAM','Toji'],['MAMAD','#ed3434','GLITCH ATTACK','Kaneki'],['KOUROSH','#f5c542','LUCKY JACKPOT','Hakari'],
+['ZAHRA','#ff72bd','MIRROR CLONE','Spider-Gwen'],['NADIA','#a45cff','DICE ROULETTE','Lucy'],['RASHIN','#f0f0f0','VENOM BLAST','Venom'],
+['YASI','#eecb36','FAIRY DUST','Fairy'],['KAMIAR','#20202b','ICE BREAKER','Sub-Zero'],['EILIN','#ff8bc7','MAGIC WEB','Spider-Woman'],
+['ALIREZA','#41d66d','TRIPLE SLASH','Zoro'],['SOFIA','#ff5cae','SKY DIVE','Catwoman'],['TANYA','#36baff','WATER DRAGON','Kitana']
+];
+let selected=0, game=null, keys={}, last=0, raf=0;
+function show(id){['home','select'].forEach(x=>$(x).classList.toggle('active',x===id));$('battle').classList.remove('active');$('result').classList.remove('active')}
+function portrait(c,idx){return `<canvas data-portrait="${idx}" width="120" height="100"></canvas>`}
+function renderRoster(){
+ $('roster').innerHTML=fighters.map((f,i)=>`<div class="fighter ${i===selected?'selected':''}" data-i="${i}"><div class="portrait">${portrait(f,i)}</div><b>${f[0]}</b><small>${f[2]}</small></div>`).join('');
+ document.querySelectorAll('.fighter').forEach(el=>el.onclick=()=>{selected=+el.dataset.i;renderRoster()});
+ document.querySelectorAll('[data-portrait]').forEach(cv=>drawFighter(cv.getContext('2d'),+cv.dataset.portrait,60,93,1,false));
+ $('chosenLabel').textContent=fighters[selected][0];
+}
+function drawFighter(ctx,i,x,y,s,glow=true,pose='idle',powered=false,flip=false){
+ const c=fighters[i][1], dark='#171321';ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.scale(s,s);
+ if(glow){ctx.shadowColor=powered?c:'#000';ctx.shadowBlur=powered?18:3}
+ ctx.fillStyle='#09070d';ctx.fillRect(-15,0,30,5);
+ // legs
+ ctx.fillStyle=i===3?'#29232b':'#24202e';ctx.fillRect(-11,-32,9,30);ctx.fillRect(3,-32,9,30);
+ ctx.fillStyle='#09090f';ctx.fillRect(-13,-5,13,5);ctx.fillRect(2,-5,14,5);
+ // torso and outfit
+ ctx.fillStyle=i===0?'#eee':i===1?'#111':i===9?'#328c51':i===10?'#a92332':i===11?'#fff':i===14?'#1766a4':'#333044';
+ ctx.fillRect(-14,-62,28,31);ctx.fillStyle=c;ctx.fillRect(-14,-62,5,31);
+ if(i===0){ctx.fillStyle='#ddd';ctx.fillRect(-3,-60,6,22);ctx.fillStyle='#171321';ctx.fillRect(-12,-64,24,5)}
+ if(i===1||i===8){ctx.fillStyle='#d7d1d9';ctx.fillRect(-3,-62,6,30)}
+ // head
+ ctx.fillStyle='#d99b75';ctx.fillRect(-10,-82,20,20);
+ ctx.fillStyle=i===8?'#b83228':i===2?'#30251e':i===6?'#30202b':i===9?'#493322':'#17131b';ctx.fillRect(-11,-86,22,8);ctx.fillRect(-10,-80,4,5);
+ ctx.fillStyle='#17101a';ctx.fillRect(3,-74,3,3);
+ // arm and colored fist
+ ctx.fillStyle='#d99b75';ctx.fillRect(-19,-59,8,22);ctx.fillRect(11,-59,8,20);
+ ctx.fillStyle=c;let punch=pose==='punch'?14:0;ctx.fillRect(12+punch,-43,11,9);ctx.fillRect(-22,-43,10,9);
+ if(i===0){ctx.fillStyle='#aaa';ctx.fillRect(20,-74,3,38);ctx.fillStyle='#ddd';ctx.fillRect(19,-78,5,5)}
+ if(i===1||i===8){ctx.fillStyle=c;ctx.fillRect(-23,-25,8,4)}
+ if(powered){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(-20,-90,40,92)}
+ ctx.restore();
+}
+function drawPortraits(){document.querySelectorAll('[data-portrait]').forEach(cv=>drawFighter(cv.getContext('2d'),+cv.dataset.portrait,60,93,1,false))}
+function startGame(){
+ const enemy=(selected+5+Math.floor(Math.random()*9))%fighters.length;
+ game={p:{x:180,y:0,vx:0,vy:0,hp:100,face:1,attack:0,powered:0,cd:0},e:{x:650,y:0,vx:0,vy:0,hp:100,face:-1,attack:0,powered:0,cd:0},enemy,sec:99,elapsed:0,done:false};
+ $('pname').textContent=fighters[selected][0];$('ename').textContent='CPU · '+fighters[enemy][0];
+ $('playerFill').style.width='100%';$('enemyFill').style.width='100%';$('timer').textContent='99';
+ $('battle').classList.add('active');$('home').classList.remove('active');$('select').classList.remove('active');$('result').classList.remove('active');
+}
+function attack(a,b,damage){if(a.attack>0||a.cd>0)return;a.attack=.22;a.cd=.45;if(Math.abs(a.x-b.x)<105&&Math.abs(a.y-b.y)<35){b.hp=Math.max(0,b.hp-damage);b.vx+=(a.x<b.x?1:-1)*145;b.vy=-95}}
+function update(dt){
+ if(!game||game.done)return;let p=game.p,e=game.e;game.elapsed+=dt;game.sec=Math.max(0,99-Math.floor(game.elapsed));$('timer').textContent=game.sec;
+ for(const a of [p,e]){a.attack=Math.max(0,a.attack-dt);a.cd=Math.max(0,a.cd-dt);a.powered=Math.max(0,a.powered-dt);a.x+=a.vx*dt;a.y+=a.vy*dt;a.vx*=Math.pow(.001,dt);a.vy+=780*dt;a.y=Math.min(0,a.y+a.vy*dt);if(a.y===0)a.vy=0;a.x=Math.max(45,Math.min(755,a.x))}
+ if(keys.left)p.vx=-210;if(keys.right)p.vx=210;
+ if(keys.jump&&p.y===0)p.vy=-380;
+ if(keys.punch)attack(p,e,7);if(keys.kick)attack(p,e,10);
+ if(keys.power&&p.powered<=0)p.powered=5;
+ // CPU behavior
+ let dist=p.x-e.x;e.face=dist>0?1:-1;
+ if(Math.abs(dist)>82)e.vx=Math.sign(dist)*115;else{e.vx=0;if(e.cd<=0&&Math.random()<.12)attack(e,p,7)}
+ if(e.cd<=0&&Math.abs(dist)<115&&Math.random()<.025)attack(e,p,8);
+ if(e.powered<=0&&Math.random()<.0015)e.powered=5;
+ if(p.hp<=0||e.hp<=0||game.sec<=0){game.done=true;setTimeout(()=>finish(p.hp>=e.hp),500)}
+ $('playerFill').style.width=p.hp+'%';$('enemyFill').style.width=e.hp+'%';
+}
+function finish(win){$('resultTitle').textContent=win?'YOU WIN':'YOU LOSE';$('resultText').textContent=win?'UZUMAKI CHAMPION!':'TRY AGAIN, FIGHTER!';$('result').classList.add('active')}
+function drawArena(){
+ const c=$('arena'),ctx=c.getContext('2d'),w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);let W=c.clientWidth,H=c.clientHeight;
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#100b20');g.addColorStop(.65,'#342044');g.addColorStop(1,'#08070d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // moon and skyline
+ ctx.fillStyle='#8d3b83';ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(W*.75,H*.27,H*.13,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ for(let i=0;i<18;i++){let x=i*W/17;let bh=H*(.12+(i*37%19)/100);ctx.fillStyle=i%2?'#171126':'#21152e';ctx.fillRect(x,H*.66-bh,W/20,bh);ctx.fillStyle='#bd4b9c';for(let j=0;j<4;j++)ctx.fillRect(x+5+j*8,H*.66-bh+8,3,4)}
+ ctx.fillStyle='#20152b';ctx.fillRect(0,H*.66,W,H*.34);ctx.fillStyle='#6b3c70';ctx.fillRect(0,H*.66,W,3);
+ for(let x=0;x<W;x+=36){ctx.fillStyle='#372344';ctx.fillRect(x,H*.66+20,18,2)}
+ if(game){let scale=Math.min(W/800,H/450),base=H*.66;
+ drawFighter(ctx,selected,game.p.x*W/800,base+game.p.y*scale,scale*.9,true,game.p.attack?'punch':'idle',game.p.powered>0,false);
+ drawFighter(ctx,game.enemy,game.e.x*W/800,base+game.e.y*scale,scale*.9,true,game.e.attack?'punch':'idle',game.e.powered>0,true);
+ // energy lines
+ for(const a of [game.p,game.e])if(a.powered>0){ctx.strokeStyle=fighters[a===game.p?selected:game.enemy][1];ctx.lineWidth=3;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(a.x*W/800,base+a.y*scale-45*scale,42*scale,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+ }
+}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;if(game&&!game.done)update(dt);if($('battle').classList.contains('active'))drawArena();raf=requestAnimationFrame(loop)}
+$('start').onclick=()=>{renderRoster();show('select')};$('back').onclick=()=>show('home');$('fight').onclick=startGame;
+$('again').onclick=startGame;$('menu').onclick=()=>{game=null;$('result').classList.remove('active');show('home')};
+$('how').onclick=()=>alert('با دکمه‌های ◀ ▶ حرکت کن، ▲ بپر، PUNCH و KICK ضربه بزن و POWER را برای ۵ ثانیه فعال کن.');
+document.querySelectorAll('.ctrl').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;if(k==='power'&&game&&game.p.powered<=0)game.p.powered=5};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+window.addEventListener('keydown',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',a:'left',d:'right',w:'jump',j:'punch',k:'kick',l:'power'};if(m[e.key]){keys[m[e.key]]=true;e.preventDefault()}});window.addEventListener('keyup',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',a:'left',d:'right',w:'jump',j:'punch',k:'kick',l:'power'};if(m[e.key])keys[m[e.key]]=false});
+renderRoster();drawPortraits();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
